@@ -106,3 +106,14 @@ end
         rmprocs(fresh)
     end
 end
+
+@testset "WorkerBackend" begin
+    pool = WorkerPool([myid()])
+    backend = ClimaCalibrate.WorkerBackend(; worker_pool = pool)
+    @test sprint(show, backend) == """
+    WorkerBackend: ensemble members run on Distributed.jl workers
+    Workers:            1
+    Failure rate:       0.5
+    Empty pool timeout: 6 hours
+    See worker_rows() for the state, job, and log of each worker"""
+end
