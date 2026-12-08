@@ -366,11 +366,15 @@ struct GCPBackend <: SlurmBackend
     job_timeout::Int
 end
 
-GCPBackend(
+function GCPBackend(
     config::SlurmConfig;
     failure_rate = DEFAULT_FAILURE_RATE,
     job_timeout = JOB_TIMEOUT,
-) = GCPBackend(config, JobInfo[], failure_rate, job_timeout)
+)
+    isempty(config.modules) ||
+        @warn "Loading modules is not supported by the backend. Not loading any modules specified by the backend"
+    return GCPBackend(config, JobInfo[], failure_rate, job_timeout)
+end
 
 GCPBackend(;
     directives = [],

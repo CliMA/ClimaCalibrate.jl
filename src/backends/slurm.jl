@@ -282,9 +282,7 @@ function module_load_string(backend::ClimaGPUBackend)
     $module_loads"""
 end
 
-function module_load_string(backend::GCPBackend)
-    isempty(backend.hpc_config.modules) ||
-        @warn "Loading modules is not supported by the backend. Not loading any modules specified by the backend"
+function module_load_string(::GCPBackend)
     return """
     unset CUDA_ROOT
     unset NVHPC_CUDA_HOME
