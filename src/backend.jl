@@ -17,6 +17,7 @@ module Backend
 
 import Distributed
 import Reexport: @reexport
+import ..ClimaCalibrate: print_aligned, _format_duration, _print_block
 
 export HPCBackend,
     SlurmBackend,
@@ -175,6 +176,26 @@ Base.@kwdef struct WorkerBackend{WORKERPOOL <: Distributed.WorkerPool} <:
 end
 
 """
+    Base.show(io::IO, backend::WorkerBackend)
+
+Show the number of workers in the worker pool, the failure rate, and the empty
+pool timeout of `backend`.
+"""
+function Base.show(io::IO, backend::WorkerBackend)
+    println(io, "WorkerBackend: ensemble members run on Distributed.jl workers")
+    print_aligned(
+        io,
+        [
+            "Workers" => length(backend.worker_pool),
+            "Failure rate" => backend.failure_rate,
+            "Empty pool timeout" =>
+                _format_duration(backend.empty_pool_timeout),
+        ],
+    )
+    print(io, "See worker_rows() for the state, job, and log of each worker")
+end
+
+"""
     HPCBackend <: AbstractBackend
 
 Backend that submits one scheduler job per ensemble member.
@@ -240,19 +261,25 @@ end
 """
     Base.show(io::IO, job::JobInfo)
 
-Pretty print the backend and job id of `job`.
+Print the job id and backend of `job` on one line.
 """
 function Base.show(io::IO, job::JobInfo)
-    labels = ("Backend", "Job ID")
-    (; backend, id) = job
-    values = (nameof(typeof(backend)), string(id))
-    width = maximum(length.(labels))
-    for (i, (label, value)) in enumerate(zip(labels, values))
-        i > 1 && print(io, "\n")
-        print(io, rpad(label, width))
-        print(io, ": ")
-        print(io, value)
-    end
+    print(io, "JobInfo(")
+    show(io, job.id)
+    print(io, ", ", nameof(typeof(job.backend)), ")")
+end
+
+"""
+    Base.show(io::IO, ::MIME"text/plain", job::JobInfo)
+
+Show the backend, job id, and job script of `job`.
+"""
+function Base.show(io::IO, ::MIME"text/plain", job::JobInfo)
+    print_aligned(
+        io,
+        ["Backend" => nameof(typeof(job.backend)), "Job ID" => job.id],
+    )
+    _print_block(io, "Script", job.job_script)
 end
 
 """
@@ -438,6 +465,38 @@ Return a vector of `JobInfo`s that were requested with `backend`.
 """
 function job_records(backend::HPCBackend)
     return backend.job_records
+end
+
+"""
+    Base.show(io::IO, backend::HPCBackend)
+
+Show the failure rate, job timeout, number of submitted jobs, modules,
+directives, and environment variables of `backend`.
+"""
+function Base.show(io::IO, backend::HPCBackend)
+    (; hpc_config) = backend
+    scheduler = backend isa SlurmBackend ? "Slurm" : "PBS"
+    # GCPBackend sets up its own environment instead of loading modules
+    modules =
+        backend isa GCPBackend || isempty(hpc_config.modules) ? "none" :
+        join(hpc_config.modules, ", ")
+    println(
+        io,
+        nameof(typeof(backend)),
+        ": one $scheduler job per ensemble member",
+    )
+    print_aligned(
+        io,
+        [
+            "Failure rate" => backend.failure_rate,
+            "Job timeout" => _format_duration(job_timeout(backend)),
+            "Jobs submitted" => length(job_records(backend)),
+            "Modules" => modules,
+        ],
+    )
+    _print_block(io, "Directives", generate_directives(hpc_config))
+    println(io)
+    _print_block(io, "Environment variables", generate_env_vars(hpc_config))
 end
 
 """

@@ -287,44 +287,6 @@ export JULIA_MPI_HAS_CUDA="false"
 """)
 end
 
-@testset "Construct backends from configs" begin
-    directives =
-        [:ntasks => 1, :gpus_per_task => 1, :cpus_per_task => 12, :time => 720]
-    modules = ["climacommon"]
-    env_vars =
-        ["CLIMACOMMS_CONTEXT" => "SINGLETON", "CLIMACOMMS_DEVICE" => "CUDA"]
-    pbs_config = ClimaCalibrate.PBSConfig(; directives, modules, env_vars)
-    slurm_config = ClimaCalibrate.SlurmConfig(; directives, modules, env_vars)
-
-    function is_equal_backend(x, y)
-        typeof(x) === typeof(y) || return false
-        return all(
-            name -> getfield(x, name) == getfield(y, name),
-            fieldnames(typeof(x)),
-        )
-    end
-
-    derecho_backend =
-        ClimaCalibrate.DerechoBackend(; directives, modules, env_vars)
-    @test is_equal_backend(derecho_backend.hpc_config, pbs_config)
-
-    clima_backend =
-        ClimaCalibrate.ClimaGPUBackend(; directives, modules, env_vars)
-    @test is_equal_backend(clima_backend.hpc_config, slurm_config)
-
-    caltech_hpc_backend =
-        ClimaCalibrate.CaltechHPCBackend(; directives, modules, env_vars)
-    @test is_equal_backend(caltech_hpc_backend.hpc_config, slurm_config)
-
-    gcp_backend =
-        @test_logs (:warn, r"Loading modules is not supported") ClimaCalibrate.GCPBackend(;
-            directives,
-            modules,
-            env_vars,
-        )
-    @test is_equal_backend(gcp_backend.hpc_config, slurm_config)
-end
-
 @testset "PBSConfig drops unsupported directives" begin
     config =
         @test_logs (:warn, r"not supported and will be ignored: partition") match_mode =

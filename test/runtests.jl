@@ -23,6 +23,7 @@ testsuite = Dict(
     "Julia backend" => @include("julia_backend.jl"),
     "Job status" => @include("job_status.jl"),
     "HPC config" => @include("backend_config.jl"),
+    "Backend" => @include("backend.jl"),
     "HPC job scripts" => @include("hpc_job_scripts.jl"),
     "Workers per node" => @include("workers_per_node.jl"),
     "Worker pool" => @include("worker_pool.jl"),
