@@ -16,6 +16,9 @@ main
 - The default `analyze_iteration` no longer logs the mean constrained
   parameters and the covariance-weighted error, since the calibration report
   includes them [#389](https://github.com/CliMA/ClimaCalibrate.jl/pull/389).
+- `GCPBackend` warns that it does not load modules once when it is constructed,
+  instead of every time it submits a job
+  [#402](https://github.com/CliMA/ClimaCalibrate.jl/pull/402).
 
 v0.7.0
 -------

@@ -316,7 +316,12 @@ end
         ClimaCalibrate.CaltechHPCBackend(; directives, modules, env_vars)
     @test is_equal_backend(caltech_hpc_backend.hpc_config, slurm_config)
 
-    gcp_backend = ClimaCalibrate.GCPBackend(; directives, modules, env_vars)
+    gcp_backend =
+        @test_logs (:warn, r"Loading modules is not supported") ClimaCalibrate.GCPBackend(;
+            directives,
+            modules,
+            env_vars,
+        )
     @test is_equal_backend(gcp_backend.hpc_config, slurm_config)
 end
 
