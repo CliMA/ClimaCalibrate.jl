@@ -28,6 +28,8 @@ script is given as `--project` unless the model interface overrides it.
 """
 project_dir() = dirname(Base.active_project())
 
+include("show_utils.jl")
+
 include("model_interface.jl")
 
 include("ekp_utils.jl")
