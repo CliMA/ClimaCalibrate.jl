@@ -319,3 +319,12 @@ end
     gcp_backend = ClimaCalibrate.GCPBackend(; directives, modules, env_vars)
     @test is_equal_backend(gcp_backend.hpc_config, slurm_config)
 end
+
+@testset "PBSConfig drops unsupported directives" begin
+    config =
+        @test_logs (:warn, r"not supported and will be ignored: partition") match_mode =
+            :any ClimaCalibrate.PBSConfig(;
+            directives = [:time => 1, :partition => "gpu"],
+        )
+    @test !haskey(config.directives, :partition)
+end

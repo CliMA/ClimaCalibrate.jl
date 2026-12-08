@@ -197,7 +197,7 @@ function PBSConfig(;
     get!(directives, :gpus_per_task, 0)
     get!(directives, :job_priority, "regular")
 
-    # Check for any directives that are not supported
+    # Drop any directives that are not supported
     supported_directives = [
         :time,
         :queue,
@@ -209,8 +209,10 @@ function PBSConfig(;
     ]
     not_supported_directives =
         setdiff(keys(directives), Set(supported_directives))
-    isempty(not_supported_directives) ||
+    if !isempty(not_supported_directives)
         @warn "The following directives are not supported and will be ignored: $(join(not_supported_directives, ", "))"
+        foreach(key -> delete!(directives, key), not_supported_directives)
+    end
 
     _check_climacommon(modules)
 
