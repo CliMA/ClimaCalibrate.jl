@@ -40,11 +40,24 @@ import ClimaCalibrate
         mpiexec_string =
             ClimaCalibrate.Backend._generate_mpiexec_string(backend, 1, output)
 
+        slurm_time = ClimaCalibrate.Backend.format_slurm_time(time_limit)
+        # Resnick takes GPUs with `gres` on its `gpu` partition
+        directive_lines = if backend_type == ClimaCalibrate.CaltechHPCBackend
+            """
+            #SBATCH --cpus-per-task=$cpus_per_task
+            #SBATCH --time=$slurm_time
+            #SBATCH --gres=gpu:p100:$gpus_per_task
+            #SBATCH --partition=gpu"""
+        else
+            """
+            #SBATCH --gpus-per-task=$gpus_per_task
+            #SBATCH --cpus-per-task=$cpus_per_task
+            #SBATCH --time=$slurm_time"""
+        end
+
         expected_sbatch_contents = """
         #!/bin/bash
-        #SBATCH --gpus-per-task=$gpus_per_task
-        #SBATCH --cpus-per-task=$cpus_per_task
-        #SBATCH --time=$(ClimaCalibrate.Backend.format_slurm_time(time_limit))
+        $directive_lines
         #SBATCH --job-name=$job_name
         #SBATCH --output=$output
 

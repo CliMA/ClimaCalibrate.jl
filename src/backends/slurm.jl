@@ -38,6 +38,43 @@ function make_job_script(
     return slurm_script
 end
 
+"""
+    _adapt_directives(backend_type, directives)
+
+Return `directives` rewritten into the Slurm options that the cluster of
+`backend_type` accepts.
+"""
+_adapt_directives(::Type{<:AbstractBackend}, directives) = directives
+
+function _adapt_directives(::Type{CaltechHPCBackend}, directives)
+    gpus_per_task = get(directives, :gpus_per_task, 0)
+    gres_gpus = _gres_gpus(directives)
+
+    # If we are not using GPUs, we do not adapt anything
+    gpus_per_task > 0 || gres_gpus > 0 || return directives
+    directives = copy(directives)
+
+    # Caltech HPC does not support gpus_per_task. See
+    # https://www.hpc.caltech.edu/docs/documentation/gpu-computing.html
+    if gpus_per_task > 0
+        delete!(directives, :gpus_per_task)
+        # A gres counts GPUs per node
+        tasks_per_node = get(directives, :ntasks_per_node) do
+            cld(get(directives, :ntasks, 1), get(directives, :nodes, 1))
+        end
+        ngpus = gpus_per_task * tasks_per_node
+        if gres_gpus > 0 && gres_gpus != ngpus
+            error(
+                "`gpus_per_task` asks for $ngpus GPUs per node, but `gres` asks for $gres_gpus (`$(directives[:gres])`). Remove either `gpus_per_task` or `gres`",
+            )
+        end
+        # Default to p100
+        get!(directives, :gres, "gpu:p100:$ngpus")
+    end
+    get!(directives, :partition, "gpu")
+    return directives
+end
+
 # Slurm variables of an enclosing allocation that `sbatch` would otherwise
 # inherit into the new job.
 const SLURM_INHERITED_VARS = (

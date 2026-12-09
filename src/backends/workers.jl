@@ -24,6 +24,7 @@ import ..Backend:
     format_slurm_time,
     format_pbs_time,
     slurm_flag_args,
+    _adapt_directives,
     _parse_slurm_state,
     _parse_pbs_state,
     _run_capturing_output,
@@ -833,6 +834,7 @@ function parse_slurm_worker_params(params::Dict)
     excepted_keys = ADDPROCS_PASSTHROUGH_KEYS
     worker_params =
         filter(x -> !(x[1] in stdkeys || x[1] in excepted_keys), params)
+    worker_params = _adapt_directives(backend_type(), worker_params)
     worker_args = []
 
     for (k, v) in worker_params
@@ -1359,6 +1361,11 @@ function _add_workers(
                 ),
             )
 
+        # If gres is used, we remove gpus_per_task
+        removed = haskey(kwargs, :gres) ? (:gpus_per_task,) : ()
+        default_kwargs = NamedTuple(
+            p for p in pairs(default_kwargs) if !(first(p) in removed)
+        )
         normalized_kwargs = process_time_parameter(manager, time, kwargs)
         merged_kwargs = merge(default_kwargs, normalized_kwargs)
 
@@ -1366,7 +1373,7 @@ function _add_workers(
         # requests from the caller win.
         resources_for =
             n -> filter(
-                p -> !haskey(kwargs, first(p)),
+                p -> !haskey(kwargs, first(p)) && !(first(p) in removed),
                 allocation_resource_kwargs(manager, device, n),
             )
         if workers_per_node > 1

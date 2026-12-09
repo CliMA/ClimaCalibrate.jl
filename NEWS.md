@@ -21,6 +21,11 @@ main
 - `GCPBackend` warns that it does not load modules once when it is constructed,
   instead of every time it submits a job
   [#402](https://github.com/CliMA/ClimaCalibrate.jl/pull/402).
+- `CaltechHPCBackend` and workers on the Caltech HPC cluster request GPUs with
+  `gres` on the `gpu` partition, as the cluster requires. `gpus_per_task`
+  becomes `gres = "gpu:p100:N"`, where `N` is the number of GPUs per node. For
+  another GPU type, pass a `gres` such as `"gpu:v100:1"` instead of
+  `gpus_per_task` [#404](https://github.com/CliMA/ClimaCalibrate.jl/pull/XXX).
 
 v0.7.0
 -------
