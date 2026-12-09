@@ -288,12 +288,22 @@ end
 
 Submit one scheduler job per ensemble member to Caltech's [high-performance computing cluster](https://www.hpc.caltech.edu/).
 
-The second form builds the `SlurmConfig` from its keyword arguments.
-
 # Examples
 ```julia
 backend = ClimaCalibrate.CaltechHPCBackend(;
     directives = [:time => 60, :ntasks => 1, :cpus_per_task => 8],
+    modules = ["climacommon"],
+)
+
+# `gpus_per_task => 1` becomes `gres => "gpu:p100:1"`
+backend = ClimaCalibrate.CaltechHPCBackend(;
+    directives = [:time => 60, :ntasks => 1, :gpus_per_task => 1],
+    modules = ["climacommon"],
+)
+
+# For another GPU type, pass a `gres` instead of `gpus_per_task`
+backend = ClimaCalibrate.CaltechHPCBackend(;
+    directives = [:time => 60, :ntasks => 1, :gres => "gpu:v100:1"],
     modules = ["climacommon"],
 )
 ```
@@ -307,11 +317,16 @@ struct CaltechHPCBackend <: SlurmBackend
     job_timeout::Int
 end
 
-CaltechHPCBackend(
+function CaltechHPCBackend(
     config::SlurmConfig;
     failure_rate = DEFAULT_FAILURE_RATE,
     job_timeout = JOB_TIMEOUT,
-) = CaltechHPCBackend(config, JobInfo[], failure_rate, job_timeout)
+)
+    (; directives, modules, env_vars) = config
+    directives = _adapt_directives(CaltechHPCBackend, directives)
+    config = SlurmConfig(directives, modules, env_vars)
+    return CaltechHPCBackend(config, JobInfo[], failure_rate, job_timeout)
+end
 
 CaltechHPCBackend(;
     directives = [],

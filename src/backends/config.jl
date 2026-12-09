@@ -326,10 +326,41 @@ ClimaComms.
 """
 function _add_climacomms_env_vars!(env_vars, directives)
     gpus_per_task = directives[:gpus_per_task]
-    climacomms_device = gpus_per_task > 0 ? "CUDA" : "CPU"
+    climacomms_device =
+        gpus_per_task > 0 || _gres_gpus(directives) > 0 ? "CUDA" : "CPU"
     get!(env_vars, "CLIMACOMMS_DEVICE", climacomms_device)
     get!(env_vars, "CLIMACOMMS_CONTEXT", "MPI")
     return nothing
+end
+
+"""
+    _gres_gpus(directives)
+
+Return the number of GPUs per node that the `gres` directive in `directives`
+requests, or 0 if there is none.
+
+A gres is a comma-separated list of `name[:type][:count]`. A GPU entry without
+a count requests one GPU.
+
+# Examples
+```julia
+julia> ClimaCalibrate.Backend._gres_gpus(Dict(:gres => "gpu:p100:2"))
+2
+
+julia> ClimaCalibrate.Backend._gres_gpus(Dict(:gres => "gpu:p100"))
+1
+
+julia> ClimaCalibrate.Backend._gres_gpus(Dict(:ntasks => 1))
+0
+```
+"""
+function _gres_gpus(directives)
+    for entry in eachsplit(string(get(directives, :gres, "")), ',')
+        fields = split(entry, ':')
+        first(fields) == "gpu" &&
+            return something(tryparse(Int, last(fields)), 1)
+    end
+    return 0
 end
 
 """

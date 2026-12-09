@@ -26,9 +26,14 @@ import ClimaCalibrate
         ClimaCalibrate.ClimaGPUBackend(; directives, modules, env_vars)
     @test is_equal_backend(clima_backend.hpc_config, slurm_config)
 
+    # Resnick takes GPUs with `gres` on its `gpu` partition
+    caltech_config = deepcopy(slurm_config)
+    delete!(caltech_config.directives, :gpus_per_task)
+    caltech_config.directives[:gres] = "gpu:p100:1"
+    caltech_config.directives[:partition] = "gpu"
     caltech_hpc_backend =
         ClimaCalibrate.CaltechHPCBackend(; directives, modules, env_vars)
-    @test is_equal_backend(caltech_hpc_backend.hpc_config, slurm_config)
+    @test is_equal_backend(caltech_hpc_backend.hpc_config, caltech_config)
 
     gcp_backend =
         @test_logs (:warn, r"Loading modules is not supported") ClimaCalibrate.GCPBackend(;
@@ -37,6 +42,53 @@ import ClimaCalibrate
             env_vars,
         )
     @test is_equal_backend(gcp_backend.hpc_config, slurm_config)
+end
+
+@testset "CaltechHPCBackend GPU directives" begin
+    caltech_hpc_directives(directives...) = ClimaCalibrate.CaltechHPCBackend(;
+        directives = [:time => 60, directives...],
+    ).hpc_config.directives
+
+    # CPU jobs are left alone
+    directives = caltech_hpc_directives(:ntasks => 2)
+    @test !haskey(directives, :gres)
+    @test !haskey(directives, :partition)
+
+    # A gres counts GPUs per node
+    directives =
+        caltech_hpc_directives(:ntasks => 4, :nodes => 2, :gpus_per_task => 1)
+    @test directives[:gres] == "gpu:p100:2"
+    @test directives[:partition] == "gpu"
+    @test !haskey(directives, :gpus_per_task)
+    directives = caltech_hpc_directives(
+        :ntasks => 4,
+        :ntasks_per_node => 2,
+        :gpus_per_task => 1,
+    )
+    @test directives[:gres] == "gpu:p100:2"
+    @test directives[:partition] == "gpu"
+
+    # A gres from the caller is kept if its GPU count agrees
+    directives = caltech_hpc_directives(
+        :ntasks => 2,
+        :gpus_per_task => 1,
+        :gres => "gpu:v100:2",
+    )
+    @test directives[:gres] == "gpu:v100:2"
+    @test directives[:partition] == "gpu"
+    @test_throws r"Remove either" caltech_hpc_directives(
+        :ntasks => 2,
+        :gpus_per_task => 1,
+        :gres => "gpu:v100:1",
+    )
+
+    # A gres alone is a GPU request
+    @test caltech_hpc_directives(:gres => "gpu:v100:1")[:partition] == "gpu"
+
+    # A partition from the caller is kept
+    directives =
+        caltech_hpc_directives(:gpus_per_task => 1, :partition => "gpu_debug")
+    @test directives[:partition] == "gpu_debug"
 end
 
 @testset "JobInfo" begin

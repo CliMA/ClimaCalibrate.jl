@@ -193,6 +193,20 @@ end
     @test_nowarn ClimaCalibrate.Backend._check_climacommon(modules; env)
 end
 
+@testset "GPUs in a gres" begin
+    gres_gpus(gres) = ClimaCalibrate.Backend._gres_gpus(Dict(:gres => gres))
+    @test gres_gpus("gpu:p100:2") == 2
+    @test gres_gpus("gpu:4") == 4
+    @test gres_gpus("gpu:p100") == 1
+    @test ClimaCalibrate.Backend._gres_gpus(Dict(:time => 1)) == 0
+
+    # A gres alone asks for GPUs
+    config = ClimaCalibrate.SlurmConfig(;
+        directives = [:time => 1, :gres => "gpu:p100:1"],
+    )
+    @test config.env_vars["CLIMACOMMS_DEVICE"] == "CUDA"
+end
+
 @testset "Generate directives, modules, and environment variables" begin
     slurm_config = ClimaCalibrate.SlurmConfig(;
         directives = [
