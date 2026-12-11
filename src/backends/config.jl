@@ -67,9 +67,6 @@ for `SlurmBackend`s.
 
 # Defaults
 
-The default directive is
-- `:gpus_per_task`: 0.
-
 The default environment variables are
 - `CLIMACOMMS_DEVICE`: "CPU" or "GPU" depending on the job directives,
 - `CLIMACOMMS_CONTEXT`: "MPI".
@@ -108,9 +105,6 @@ function SlurmConfig(;
     haskey(directives, :time) ||
         throw(ArgumentError("Slurm directives must include the key :time"))
     directives[:time] = format_slurm_time(directives[:time])
-
-    # Add default directives
-    get!(directives, :gpus_per_task, 0)
 
     _check_climacommon(modules)
 
@@ -325,7 +319,7 @@ Add the environment variables `CLIMACOMMS_DEVICE` and `CLIMACOMMS_CONTEXT` for
 ClimaComms.
 """
 function _add_climacomms_env_vars!(env_vars, directives)
-    gpus_per_task = directives[:gpus_per_task]
+    gpus_per_task = get(directives, :gpus_per_task, 0)
     climacomms_device =
         gpus_per_task > 0 || _gres_gpus(directives) > 0 ? "CUDA" : "CPU"
     get!(env_vars, "CLIMACOMMS_DEVICE", climacomms_device)

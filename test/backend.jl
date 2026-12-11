@@ -134,7 +134,6 @@ end
     Directives:
       #SBATCH --time=01:00:00
       #SBATCH --ntasks=1
-      #SBATCH --gpus-per-task=0
     Environment variables:
       export CLIMACOMMS_DEVICE="CPU"
       export CLIMACOMMS_CONTEXT="MPI\""""

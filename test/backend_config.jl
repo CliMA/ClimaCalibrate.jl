@@ -33,8 +33,7 @@ end
         env_vars = [],
     )
 
-    @test collect(config.directives) ==
-          [:time => "00:01:00", :gpus_per_task => 0]
+    @test collect(config.directives) == [:time => "00:01:00"]
     @test isempty(config.modules)
     @test collect(config.env_vars) ==
           ["CLIMACOMMS_DEVICE" => "CPU", "CLIMACOMMS_CONTEXT" => "MPI"]
