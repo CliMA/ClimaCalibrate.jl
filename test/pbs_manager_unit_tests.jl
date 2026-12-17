@@ -16,7 +16,7 @@ end
 
 @testset "PBSManager Unit Tests" begin
     @test ClimaCalibrate.get_manager() == ClimaCalibrate.PBSManager(1)
-    p = add_workers_and_wait(1; time = 5, device = :gpu)
+    p = add_workers_and_wait(1; time = 5, device = :gpu, q = "develop@desched1")
     @test nprocs() == length(p) + 1
     @test workers() == p
     # The worker is registered with its batch job
@@ -96,7 +96,13 @@ end
 @testset "PBSManager - two workers per node" begin
     # Two workers in one allocation. Each worker must see its own
     # GPU index and join the pool like an individually-submitted worker.
-    p = add_workers_and_wait(2; time = 10, device = :gpu, workers_per_node = 2)
+    p = add_workers_and_wait(
+        2;
+        time = 10,
+        device = :gpu,
+        workers_per_node = 2,
+        q = "develop@desched1",
+    )
     @test length(p) == 2
     @test workers() == p
 
@@ -106,6 +112,23 @@ end
     @test sort(visible) == ["0", "1"]
 
     @test ClimaCalibrate.map_remotecall_fetch(myid) == p
+
+    rmprocs(p)
+    @test nprocs() == 1
+end
+
+@testset "PBSManager - missing TMPDIR" begin
+    # `qsub` copies the job script into TMPDIR but does not create the
+    # directory, so `add_workers` creates TMPDIR if it is missing
+    tmpdir = joinpath(mktempdir(), "tmp")
+    p = add_workers_and_wait(
+        1;
+        time = 5,
+        device = :gpu,
+        q = "develop@desched1",
+        env = ["TMPDIR" => tmpdir],
+    )
+    @test isdir(tmpdir)
 
     rmprocs(p)
     @test nprocs() == 1

@@ -111,8 +111,9 @@ function submit_job(backend::SlurmBackend, job_script::String)
         write(io, job_script)
         close(io)
 
-        cmd =
-            setenv(`sbatch --parsable $sbatch_filepath`, scheduler_env(backend))
+        env = scheduler_env(backend)
+        _ensure_tmpdir(env)
+        cmd = setenv(`sbatch --parsable $sbatch_filepath`, env)
         output, stderr_text, exit_code = _run_capturing_output(cmd)
         job_id = match(r"^\d+", output)
         if !iszero(exit_code) || isnothing(job_id)
