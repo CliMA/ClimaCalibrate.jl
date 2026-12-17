@@ -159,3 +159,22 @@ end
         )
     @test occursin("Modules:        none\n", sprint(show, gcp_backend))
 end
+
+@testset "Recreate TMPDIR before submitting" begin
+    tmpdir = joinpath(mktempdir(), "deleted", "tmp")
+    ClimaCalibrate.Backend._ensure_tmpdir(Dict("TMPDIR" => tmpdir))
+    @test isdir(tmpdir)
+
+    # An existing directory is left as is
+    touch(joinpath(tmpdir, "file"))
+    ClimaCalibrate.Backend._ensure_tmpdir(Dict("TMPDIR" => tmpdir))
+    @test isfile(joinpath(tmpdir, "file"))
+
+    # Only `env` is read: without TMPDIR there, the process's own TMPDIR is
+    # not created either
+    unused = joinpath(tmpdir, "unused")
+    withenv("TMPDIR" => unused) do
+        ClimaCalibrate.Backend._ensure_tmpdir(Dict{String, String}())
+        @test !isdir(unused)
+    end
+end

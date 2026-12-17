@@ -116,3 +116,20 @@ end
     rmprocs(p)
     @test nprocs() == 1
 end
+
+@testset "PBSManager - missing TMPDIR" begin
+    # `qsub` copies the job script into TMPDIR but does not create the
+    # directory, so `add_workers` creates TMPDIR if it is missing
+    tmpdir = joinpath(mktempdir(), "tmp")
+    p = add_workers_and_wait(
+        1;
+        time = 5,
+        device = :gpu,
+        q = "develop@desched1",
+        env = ["TMPDIR" => tmpdir],
+    )
+    @test isdir(tmpdir)
+
+    rmprocs(p)
+    @test nprocs() == 1
+end

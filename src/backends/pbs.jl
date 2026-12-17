@@ -66,9 +66,11 @@ function submit_job(backend::DerechoBackend, job_script::String)
         write(io, job_script)
         close(io)
 
+        env = scheduler_env(backend)
+        _ensure_tmpdir(env)
         # Pass all environment variables from the submitting process to the
         # job using -V
-        cmd = setenv(`qsub -V $pbs_filepath`, scheduler_env(backend))
+        cmd = setenv(`qsub -V $pbs_filepath`, env)
         job_id, stderr_text, exit_code = _run_capturing_output(cmd)
         if !iszero(exit_code) || isempty(job_id)
             error("qsub exited with $exit_code and returned no job id: \

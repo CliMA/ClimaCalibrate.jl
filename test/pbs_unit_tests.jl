@@ -51,6 +51,19 @@ import ClimaCalibrate
         @test ClimaCalibrate.iscompleted(job)
     end
 
+    @testset "Submit a PBS job with a missing TMPDIR" begin
+        # `qsub` copies the job script into TMPDIR but does not create the
+        # directory, so `submit_job` creates TMPDIR if it is missing
+        tmpdir = joinpath(mktempdir(), "tmp")
+        job = withenv("TMPDIR" => tmpdir) do
+            ClimaCalibrate.submit_job(backend, job_script)
+        end
+        # The directory is created before the job is submitted, so we cancel the
+        # job right after it is submitted
+        ClimaCalibrate.cancel_job(job)
+        @test isdir(tmpdir)
+    end
+
     @testset "A PBS job that fails is reported as failed" begin
         job = ClimaCalibrate.submit_job(backend, pbs_script("exit 1"))
         wait_for(job, 240)
