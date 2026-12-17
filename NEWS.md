@@ -25,7 +25,10 @@ main
   `gres` on the `gpu` partition, as the cluster requires. `gpus_per_task`
   becomes `gres = "gpu:p100:N"`, where `N` is the number of GPUs per node. For
   another GPU type, pass a `gres` such as `"gpu:v100:1"` instead of
-  `gpus_per_task` [#404](https://github.com/CliMA/ClimaCalibrate.jl/pull/XXX).
+  `gpus_per_task` [#404](https://github.com/CliMA/ClimaCalibrate.jl/pull/404).
+- Submitting a job creates `TMPDIR` if it is missing, since `qsub` otherwise
+  fails with `mkstemp: No such file or directory`
+  [#405](https://github.com/CliMA/ClimaCalibrate.jl/pull/405).
 
 v0.7.0
 -------

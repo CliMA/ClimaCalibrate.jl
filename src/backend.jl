@@ -723,6 +723,21 @@ function _run_capturing_output(cmd::Base.AbstractCmd)
     process.exitcode
 end
 
+"""
+    _ensure_tmpdir(env)
+
+Create the directory `env["TMPDIR"]` if it does not exist. Do nothing when `env`
+has no `TMPDIR`.
+
+For PBS, it is recommeneded that `TMPDIR` is set and `mkdir` is called to make
+the directory. See
+https://ncar-hpc-docs.readthedocs.io/en/latest/pbs/storing-temporary-files/#batch-use
+"""
+function _ensure_tmpdir(env)
+    haskey(env, "TMPDIR") && mkpath(env["TMPDIR"])
+    return nothing
+end
+
 include("backends/slurm.jl")
 include("backends/pbs.jl")
 include("backends/workers.jl")

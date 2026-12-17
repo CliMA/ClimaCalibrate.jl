@@ -29,6 +29,7 @@ import ..Backend:
     _parse_pbs_state,
     _run_capturing_output,
     scheduler_env,
+    _ensure_tmpdir,
     SLURM_INHERITED_VARS,
     PBS_INHERITED_VARS
 
@@ -694,6 +695,7 @@ function submit_jobs!(manager, params, row_ids)
     env = Dict{String, String}(params[:env])
     propagate_env_vars!(env)
     env = merge(scheduler_env(manager), env)
+    _ensure_tmpdir(env)
     jobname = worker_jobname()
     output_base = default_worker_output_base(params, exehome, jobname)
     base = submit_command(manager, params, jobname)
